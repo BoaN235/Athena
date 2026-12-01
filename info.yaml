@@ -1,9 +1,9 @@
 # Tiny Tapeout GF180MCU SRAM starter project information
 project:
-  title:        "Tiny Tapeout GF180 SRAM (Verilog)"
+  title:        "Athena 8-bit CPU"
   author:       "Noah"
   discord:      ""
-  description:  "Verilog starter project using the official Google GF180MCU 64x8 SRAM macro"
+  description:  "A custom 8-bit cpu"
   language:     "Verilog"
   clock_hz:     20000000
 
