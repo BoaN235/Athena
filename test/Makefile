@@ -2,7 +2,7 @@ TOPLEVEL_LANG = verilog
 
 SIM = icarus
 
-COCOTB_TOPLEVEL = tt_um_cpu
+COCOTB_TOPLEVEL = tt_um_athena_cpu
 COCOTB_TEST_MODULES = test_cpu
 
 VERILOG_SOURCES = $(wildcard ../src/*.v)

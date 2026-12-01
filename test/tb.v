@@ -37,7 +37,7 @@ module tb;
     always #25 clk = ~clk;
 
     // CPU under test.
-    tt_um_cpu dut (
+    tt_um_athena_cpu dut (
         .ui_in(ui_in),
         .uo_out(uo_out),
 
