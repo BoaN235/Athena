@@ -61,6 +61,8 @@ module tt_um_athena_cpu (
 
     wire data_valid;
     wire download_done;
+    wire input_received;
+    wire input_ready;
 
     reg hold_command;
     reg fetching;
@@ -79,7 +81,8 @@ module tt_um_athena_cpu (
     assign spi_miso = uio_in[3];
 
     assign uio_out = {
-        3'b000,
+        input_ready,
+        2'b00,
         ready_for_next,
         1'b0,
         spi_cs_n,
@@ -87,9 +90,10 @@ module tt_um_athena_cpu (
         spi_clk
     };
 
-    assign uio_oe = 8'b00010111;
+    assign uio_oe = 8'b10010111;
 
     assign data_valid = uio_in[6];
+    assign input_received = uio_in[6];
 
     assign program_address =
         loader_write_enable ? load_address_q : fetch_address;
@@ -310,6 +314,9 @@ module tt_um_athena_cpu (
         .hold_command(hold_command),
         .command_mem(command_mem),
         .value_mem(value_mem),
+        .input_value(ui_in),
+        .input_received(input_received),
+        .input_ready(input_ready),
         .jump_bool(jump_bool),
         .cmd_address(cmd_address),
         .write_enable(data_write_enable),

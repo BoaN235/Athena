@@ -8,7 +8,10 @@ module command_block (
 
     input wire [31:0] command_mem,
     input wire [15:0] value_mem,
+    input wire [7:0] input_value,
+    input wire input_received,
 
+    output wire input_ready,
     output reg jump_bool,
     output reg write_enable,
     output reg read_enable,
@@ -32,6 +35,7 @@ module command_block (
     wire shift_active;
     wire if_active;
     wire jump_active;
+    wire input_active;
     wire wait_active;
 
     assign read_active = !hold_command && (command_mem[3:0] == 4'd1);
@@ -43,11 +47,13 @@ module command_block (
     assign shift_active = !hold_command && (command_mem[3:0] == 4'd7);
     assign if_active = !hold_command && (command_mem[3:0] == 4'd8);
     assign jump_active = !hold_command && (command_mem[3:0] == 4'd9);
-    assign wait_active = !hold_command && (command_mem[3:0] >= 4'd10);
+    assign input_active = !hold_command && (command_mem[3:0] == 4'd10);
+    assign wait_active = !hold_command && (command_mem[3:0] >= 4'd11);
 
     assign result_valid =
-        (command_mem[3:0] >= 4'd1) &&
-        (command_mem[3:0] <= 4'd7);
+        ((command_mem[3:0] >= 4'd1) &&
+         (command_mem[3:0] <= 4'd7)) ||
+        (command_mem[3:0] == 4'd10);
 
     wire read_re;
     wire save_we;
@@ -65,6 +71,8 @@ module command_block (
     wire [7:0] math_result;
     wire [7:0] logic_result;
     wire [7:0] shift_result;
+    wire [7:0] input_result;
+    wire input_ready_internal;
 
     wire [11:0] read_data_address;
     wire [11:0] save_data_address;
@@ -79,6 +87,7 @@ module command_block (
 
     wire if_done;
     wire jump_done;
+    wire input_done;
     wire wait_done;
     wire read_done;
     wire save_done;
@@ -97,6 +106,7 @@ module command_block (
     wire [1:0] shift_counter;
     wire [1:0] if_counter;
     wire [1:0] jump_counter;
+    wire [1:0] input_counter;
     wire [1:0] wait_counter;
 
     command_read READ (
@@ -218,6 +228,20 @@ module command_block (
         .output_counter(jump_counter)
     );
 
+    command_input INPUT_COMMAND (
+        .clk(clk),
+        .reset(reset),
+        .active(input_active),
+        .input_value(input_value),
+        .input_received(input_received),
+        .input_ready(input_ready_internal),
+        .result(input_result),
+        .command_done(input_done),
+        .output_counter(input_counter)
+    );
+
+    assign input_ready = input_ready_internal;
+
     command_wait WAIT_COMMAND (
         .clk(clk),
         .reset(reset),
@@ -239,7 +263,7 @@ module command_block (
             4'd7: output_counter = shift_counter;
             4'd8: output_counter = if_counter;
             4'd9: output_counter = jump_counter;
-            4'd10,
+            4'd10: output_counter = input_counter;
             4'd11,
             4'd12,
             4'd13,
@@ -264,6 +288,8 @@ module command_block (
             prev <= logic_result;
         end else if (shift_active && shift_done) begin
             prev <= shift_result;
+        end else if (input_active && input_done) begin
+            prev <= input_result;
         end
     end
 
@@ -343,7 +369,11 @@ module command_block (
                 jump_bool = 1'b1;
             end
 
-            4'd10,
+            4'd10: begin
+                result = input_result;
+                command_done = input_done;
+            end
+
             4'd11,
             4'd12,
             4'd13,
@@ -1099,6 +1129,73 @@ module command_jump (
                 endcase
             end else begin
                 counter <= 2'b00;
+            end
+        end
+    end
+
+endmodule
+
+module command_input (
+    input wire clk,
+    input wire reset,
+    input wire active,
+    input wire [7:0] input_value,
+    input wire input_received,
+
+    output reg input_ready,
+    output reg [7:0] result,
+    output reg command_done,
+    output wire [1:0] output_counter
+);
+
+    reg [1:0] counter;
+
+    assign output_counter = counter;
+
+    always @(posedge clk) begin
+        if (reset) begin
+            counter <= 2'd0;
+            input_ready <= 1'b0;
+            result <= 8'd0;
+            command_done <= 1'b0;
+        end else begin
+            command_done <= 1'b0;
+
+            if (!active) begin
+                counter <= 2'd0;
+                input_ready <= 1'b0;
+            end else begin
+                case (counter)
+                    2'b00: begin
+                        input_ready <= 1'b1;
+                        counter <= 2'b01;
+                    end
+
+                    2'b01: begin
+                        input_ready <= 1'b1;
+
+                        if (input_received) begin
+                            result <= input_value;
+                            input_ready <= 1'b0;
+                            counter <= 2'b10;
+                        end
+                    end
+
+                    2'b10: begin
+                        input_ready <= 1'b0;
+                        counter <= 2'b11;
+                        command_done <= 1'b1;
+                    end
+
+                    2'b11: begin
+                        counter <= 2'b00;
+                    end
+
+                    default: begin
+                        counter <= 2'b00;
+                        input_ready <= 1'b0;
+                    end
+                endcase
             end
         end
     end
