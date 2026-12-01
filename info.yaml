@@ -1,0 +1,54 @@
+# Tiny Tapeout GF180MCU SRAM starter project information
+project:
+  title:        "Tiny Tapeout GF180 SRAM (Verilog)"
+  author:       "Noah"
+  discord:      ""
+  description:  "Verilog starter project using the official Google GF180MCU 64x8 SRAM macro"
+  language:     "Verilog"
+  clock_hz:     20000000
+
+  # Two stacked SRAM macros (128x8: 431.86 x 268.88 um, 64x8: 431.86 x 232.88 um).
+  tiles: "1x2"
+
+  top_module: "tt_um_cpu"
+
+  source_files:
+    - "entry_point.v"
+    - "program_block.v"
+    - "command_block.v"
+    - "spi_sram_master.v"
+
+# The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+pinout:
+  # Inputs
+  ui[0]: "LOAD_D0"
+  ui[1]: "LOAD_D1"
+  ui[2]: "LOAD_D2"
+  ui[3]: "LOAD_D3"
+  ui[4]: "LOAD_D4"
+  ui[5]: "LOAD_D5"
+  ui[6]: "LOAD_D6"
+  ui[7]: "LOAD_D7/FGPA(end_download)"
+
+  # Outputs
+  uo[0]: "result[0]"
+  uo[1]: "result[1]"
+  uo[2]: "result[2]"
+  uo[3]: "result[3]"
+  uo[4]: "result[4]"
+  uo[5]: "result[5]"
+  uo[6]: "result[6]"
+  uo[7]: "result[7]"
+
+  # Bidirectional pins
+  uio[0]: "spi_clk"
+  uio[1]: "spi_mosi"
+  uio[2]: "spi_cs_n"
+  uio[3]: "spi_moso"
+  uio[4]: "ready_for_next_byte"
+  uio[5]: "end_download"
+  uio[6]: "data_valid"
+  uio[7]: "input[0]"
+
+# Do not change!
+yaml_version: 6

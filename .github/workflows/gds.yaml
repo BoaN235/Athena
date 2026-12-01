@@ -1,0 +1,91 @@
+name: gds
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  gds:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install GF180 PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: gf180mcu
+          pdk_version: 54435919abffb937387ec956209f9cf5fd2dfbee
+          pdk_root: /home/runner/.ciel
+
+      - name: Build GDS
+        uses: TinyTapeout/tt-gds-action@ttgf26c
+        with:
+          pdk: gf180mcuD
+          tools-repo: opilitethesmartdev/tt-support-tools-gds-vhdl-patch
+          tools-ref: fix/render-tt-design-top
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Run Tiny Tapeout Precheck
+        uses: TinyTapeout/tt-gds-action/precheck@ttgf26c
+
+  gl_test:
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: GL test
+        uses: TinyTapeout/tt-gds-action/gl_test@ttgf26c
+
+  viewer:
+    needs: gds
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Check GitHub Pages configuration
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.build_type' 2>/dev/null | grep -qx workflow; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish 2D preview and interactive 3D viewer
+        if: steps.pages.outputs.enabled == 'true'
+        uses: TinyTapeout/tt-gds-action/viewer@ttgf26c
+
+      - name: Explain GitHub Pages setup
+        if: steps.pages.outputs.enabled != 'true'
+        shell: bash
+        run: |
+          cat <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          ## Viewer deployment skipped
+
+          The GDS build produced the KLayout PNG and OASIS file, but this
+          repository has not enabled GitHub Pages with **GitHub Actions** as
+          its publishing source.
+
+          Enable it in **Settings → Pages → Build and deployment → Source**:
+          choose **GitHub Actions**. Then run this workflow again using
+          **Run workflow**. The viewer job will publish the 2D preview and
+          interactive 3D viewer, plus a Tiny Tapeout Explorer link.
+
+          Until then, the `gds_render` and `tt_submission` artifacts contain
+          the PNG preview and GDS/OASIS submission files.
+          EOF

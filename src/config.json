@@ -1,0 +1,57 @@
+{
+  "//": "Only export pin area in LEF (without any connected nets)",
+
+  "PL_TARGET_DENSITY_PCT": 40,
+  "CLOCK_PERIOD": 50,
+
+  "EXTRA_EXCLUDED_CELLS": [
+    "gf180mcu_fd_sc_mcu7t5v0__dly*"
+  ],
+
+  "DESIGN_REPAIR_BUFFER_INPUT_PORTS": 1,
+
+  "RUN_LINTER": 1,
+  "LINTER_INCLUDE_PDK_MODELS": 1,
+
+  "CLOCK_PORT": "clk",
+
+  "RUN_KLAYOUT_XOR": 0,
+  "RUN_KLAYOUT_DRC": 0,
+
+  "DESIGN_REPAIR_BUFFER_OUTPUT_PORTS": 0,
+
+  "TOP_MARGIN_MULT": 1,
+  "BOTTOM_MARGIN_MULT": 1,
+  "LEFT_MARGIN_MULT": 6,
+  "RIGHT_MARGIN_MULT": 6,
+
+  "FP_SIZING": "absolute",
+
+  "FP_IO_HLENGTH": 2,
+  "FP_IO_VLENGTH": 2,
+
+  "FP_PDN_VPITCH": 38.87,
+
+  "RUN_CTS": 1,
+
+  "FP_PDN_MULTILAYER": 0,
+
+  "MAGIC_DEF_LABELS": 0,
+  "MAGIC_WRITE_LEF_PINONLY": 1,
+
+  "MAGIC_EXT_ABSTRACT_CELLS": [
+    "gf180mcu_fd_sc_mcu7t5v0__.*"
+  ],
+
+  "MAGIC_EXT_USE_GDS": false,
+  "MAGIC_EXT_ABSTRACT": true,
+
+  "ERROR_ON_MAGIC_DRC": false,
+  "ERROR_ON_ILLEGAL_OVERLAPS": false,
+
+  "PRIMARY_GDSII_STREAMOUT_TOOL": "klayout",
+
+  "meta": {
+    "flow": "Classic"
+  }
+}
