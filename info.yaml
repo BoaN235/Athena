@@ -10,7 +10,7 @@ project:
   # Two stacked SRAM macros (128x8: 431.86 x 268.88 um, 64x8: 431.86 x 232.88 um).
   tiles: "1x2"
 
-  top_module: "tt_um_cpu"
+  top_module: "tt_um_athena_cpu"
 
   source_files:
     - "entry_point.v"
