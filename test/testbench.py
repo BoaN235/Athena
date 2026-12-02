@@ -11,12 +11,13 @@ PROGRAM_BYTES = 4096
 DATA_BASE = 0x1000
 OUTPUT_ADDRESS = 0xFE
 
-# Host-driven input pins on uio. uio[4] is the CPU's ready_for_next
-# output, so data_valid must be on a different pin.
+# UIO handshake pins.
 MISO_BIT = 3
 READY_BIT = 4
 DOWNLOAD_DONE_BIT = 5
-DATA_VALID_BIT = 6
+INPUT_RECEIVED_BIT = 6
+INPUT_READY_BIT = 7
+DATA_VALID_BIT = INPUT_RECEIVED_BIT
 
 
 def read_int(signal):
@@ -204,9 +205,12 @@ def jump(byte_address):
     return command(0x9, address1=byte_address)
 
 
-def wait_cmd():
-    # IMPORTANT: current command_block.v decodes WAIT as opcode 0xA.
+def input_cmd():
     return command(0xA)
+
+
+def wait_cmd():
+    return command(0xB)
 
 
 def command_to_bytes(instruction):
@@ -263,6 +267,31 @@ async def send_byte(dut, value):
     await wait_for_ready(dut, 1)
 
 
+async def wait_for_input_ready(dut, expected, timeout_cycles=30000):
+    for _ in range(timeout_cycles):
+        output = read_int(dut.uio_out)
+        if output is not None and ((output >> INPUT_READY_BIT) & 1) == expected:
+            return
+        await RisingEdge(dut.clk)
+
+    raise AssertionError(
+        f"Timed out waiting for input_ready={expected}"
+    )
+
+
+async def provide_input(dut, value):
+    await wait_for_input_ready(dut, 1)
+
+    await FallingEdge(dut.clk)
+    dut.ui_in.value = value & 0xFF
+    await set_input_bit(dut, INPUT_RECEIVED_BIT, 1)
+
+    await wait_for_input_ready(dut, 0)
+
+    await FallingEdge(dut.clk)
+    await set_input_bit(dut, INPUT_RECEIVED_BIT, 0)
+
+
 async def reset_cpu(dut, memory, events):
     dut.rst_n.value = 0
     dut.ena.value = 1
@@ -284,7 +313,7 @@ async def reset_cpu(dut, memory, events):
     oe = read_int(dut.uio_oe)
     if oe is None:
         raise AssertionError("uio_oe is not a valid value after reset")
-    for bit in (MISO_BIT, DOWNLOAD_DONE_BIT, DATA_VALID_BIT):
+    for bit in (MISO_BIT, DOWNLOAD_DONE_BIT, INPUT_RECEIVED_BIT):
         if (oe >> bit) & 1:
             raise AssertionError(
                 f"uio[{bit}] is host-driven but uio_oe=0b{oe:08b} "
@@ -327,9 +356,13 @@ async def run_program_and_check(
     output_address=OUTPUT_ADDRESS,
     timeout_cycles=150000,
     settle_cycles=4,
+    input_value=None,
 ):
     await reset_cpu(dut, memory, events)
     await download_program(dut, memory, instructions)
+
+    if input_value is not None:
+        await provide_input(dut, input_value)
 
     # Wait until the final READ of the result address has completed.
     start_index = len(events["data_reads"])

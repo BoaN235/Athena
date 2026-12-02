@@ -16,6 +16,7 @@ from testbench import (
     if_cmd,
     jump,
     wait_cmd,
+    input_cmd,
     spi_sram_model,
     run_program_and_check,
 )
@@ -100,6 +101,25 @@ def wait_program():
     return [
         write(OUTPUT_ADDRESS, 0x5A),
         wait_cmd(),
+        read_cmd(OUTPUT_ADDRESS),
+    ]
+
+
+def input_program():
+    return [
+        input_cmd(),
+        save(OUTPUT_ADDRESS),
+        read_cmd(OUTPUT_ADDRESS),
+    ]
+
+
+def input_then_math_program():
+    return [
+        input_cmd(),
+        save(0x00),
+        write(0x01, 0x05),
+        math_cmd(0, 0x00, 0x01),
+        save(OUTPUT_ADDRESS),
         read_cmd(OUTPUT_ADDRESS),
     ]
 
@@ -319,8 +339,24 @@ async def cpu_full_command_regression(dut):
         0x5A,
     ))
 
+    tests.append((
+        "INPUT waits for input_received and captures ui_in",
+        input_program(),
+        0xA7,
+        4,
+        0xA7,
+    ))
+
+    tests.append((
+        "INPUT value can be used by MATH",
+        input_then_math_program(),
+        0xAC,
+        4,
+        0xA7,
+    ))
+
     # --------------------------------------------------------
-    # HALT, NOP, and output hold
+    # HALT, WAIT, and output hold
     # --------------------------------------------------------
 
     # Long enough for several more instructions to be fetched and run
@@ -343,10 +379,11 @@ async def cpu_full_command_regression(dut):
     ))
 
     tests.append((
-        "Unused opcode runs as NOP",
-        [write(OUTPUT_ADDRESS, 0x33), command(0xB),
-         read_cmd(OUTPUT_ADDRESS)],
+        "WAIT opcode 0xB executes without changing the result",
+        [write(OUTPUT_ADDRESS, 0x33), read_cmd(OUTPUT_ADDRESS),
+         wait_cmd()],
         0x33,
+        long_settle,
     ))
 
     # --------------------------------------------------------
@@ -357,7 +394,8 @@ async def cpu_full_command_regression(dut):
 
     for index, test in enumerate(tests, start=1):
         name, program, expected = test[:3]
-        settle_cycles = test[3] if len(test) > 3 else 4
+        settle_cycles = test[3] if len(test) > 3 and isinstance(test[3], int) else 4
+        input_value = test[4] if len(test) > 4 else None
 
         dut._log.info(
             f"========== TEST {index}/{len(tests)}: {name} =========="
@@ -372,6 +410,7 @@ async def cpu_full_command_regression(dut):
                 expected=expected,
                 output_address=OUTPUT_ADDRESS,
                 settle_cycles=settle_cycles,
+                input_value=input_value,
             )
 
             results.append((name, True, ""))
